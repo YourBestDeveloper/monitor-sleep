@@ -1,20 +1,9 @@
-/*
- * selftest.c - end-to-end test of monitor-sleep.exe.
- *
- *   selftest.exe <path\to\monitor-sleep.exe> [cycles]
- *
- * 1. CLI:    runs "monitor-sleep.exe --off 0", checks it exits quickly and the
- *            display goes OFF, wakes it with a synthetic mouse move.
- * 2. Hotkey: starts the tray instance, presses Ctrl+Shift+M via SendInput
- *            (keys held ~300 ms, like a human), checks the display goes OFF
- *            only after the keys are released, wakes it, then checks the tray
- *            window still answers messages (not hung). Repeats [cycles] times.
- *
- * Display state comes from GUID_CONSOLE_DISPLAY_STATE notifications.
- */
+/* selftest <monitor-sleep.exe> [cycles]: end-to-end test that really turns the
+ * display off and on (--off, hotkey, wake by input, wake by hotkey). */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>
+#include <string.h>
 
 static const GUID GUID_DISPLAY_STATE =
     {0x6fe69556, 0x704a, 0x47a0, {0x8f, 0x24, 0xc2, 0x8d, 0x93, 0x6f, 0xda, 0x47}};
@@ -45,7 +34,6 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     return DefWindowProcW(h, m, w, l);
 }
 
-/* pump messages for up to ms, stop early when pred() is true */
 static BOOL pump_until(double ms, BOOL (*pred)(void)) {
     double end = now_ms() + ms;
     MSG msg;
@@ -78,16 +66,16 @@ static void check(BOOL ok, const char *what) {
 }
 
 static void wake_and_wait(void) {
-    pump_until(2500, NULL);              /* stay off for a bit */
+    pump_until(2500, NULL);
     wake();
     BOOL on = pump_until(5000, is_on);
     check(on, "display back ON after input");
-    pump_until(2500, NULL);              /* settle (longer than the app's 2 s wake guard) */
+    pump_until(2500, NULL);              /* longer than the app's wake guard */
 }
 
 static void press_hotkey(void) {
     key(VK_CONTROL, 0); key(VK_SHIFT, 0); key('M', 0);
-    pump_until(300, NULL);               /* human-like hold */
+    pump_until(300, NULL);
     key('M', 1); key(VK_SHIFT, 1); key(VK_CONTROL, 1);
 }
 
@@ -104,11 +92,22 @@ int main(int argc, char **argv) {
     pump_until(500, NULL);
     check(g_state == 1, "display initially ON");
 
-    /* ---------------- 1. CLI ---------------- */
+    if (FindWindowW(L"MonitorSleep.Main", NULL)) {
+        printf("FAIL  Monitor Sleep is already running; exit it before testing.\n");
+        return 1;
+    }
+    char ini[MAX_PATH];
+    GetTempPathA(MAX_PATH, ini);
+    strncat(ini, "monitor-sleep-selftest.ini", MAX_PATH - strlen(ini) - 1);
+    FILE *f = fopen(ini, "w");
+    if (!f) { printf("FAIL  cannot write %s\n", ini); return 1; }
+    fputs("[Settings]\nHotkey=Ctrl+Shift+M\nHotkey2=\nDelayMs=500\nLockOnSleep=0\nOffOnLock=0\n", f);
+    fclose(f);
+
     printf("== CLI: --off 0\n");
     {
         char cmd[1024];
-        snprintf(cmd, sizeof cmd, "\"%s\" --off 0", argv[1]);
+        snprintf(cmd, sizeof cmd, "\"%s\" --config \"%s\" --off 0", argv[1], ini);
         STARTUPINFOA si; ZeroMemory(&si, sizeof si); si.cb = sizeof si; PROCESS_INFORMATION pi;
         double t1 = now_ms();
         BOOL started = CreateProcessA(NULL, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi);
@@ -127,13 +126,14 @@ int main(int argc, char **argv) {
         }
     }
 
-    /* ---------------- 2. tray + hotkey ---------------- */
     printf("== Tray instance + Ctrl+Shift+M, %d cycles\n", cycles);
-    HWND tray = FindWindowW(L"MonitorSleep.Main", NULL);
+    HWND tray = NULL;
     PROCESS_INFORMATION tpi = {0};
-    if (!tray) {
+    {
+        char cmd[1024];
+        snprintf(cmd, sizeof cmd, "\"%s\" --config \"%s\"", argv[1], ini);
         STARTUPINFOA si; ZeroMemory(&si, sizeof si); si.cb = sizeof si;
-        CreateProcessA(argv[1], NULL, NULL, NULL, FALSE, 0, NULL, NULL, &si, &tpi);
+        CreateProcessA(NULL, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &tpi);
         for (int i = 0; i < 50 && !(tray = FindWindowW(L"MonitorSleep.Main", NULL)); i++) pump_until(100, NULL);
     }
     check(tray != NULL, "tray instance running");
@@ -142,7 +142,7 @@ int main(int argc, char **argv) {
             printf("  -- cycle %d\n", c);
             LONG before = g_offCount;
             key(VK_CONTROL, 0); key(VK_SHIFT, 0); key('M', 0);
-            pump_until(300, NULL);               /* human-like hold */
+            pump_until(300, NULL);
             double releaseAt = now_ms();
             key('M', 1); key(VK_SHIFT, 1); key(VK_CONTROL, 1);
             BOOL off = pump_until(4000, is_off);
@@ -159,7 +159,6 @@ int main(int argc, char **argv) {
             check(alive && !IsHungAppWindow(tray), "tray window responsive after wake");
         }
 
-        /* Waking with the hotkey itself must not switch the display straight off again. */
         printf("  -- wake with the hotkey\n");
         press_hotkey();
         if (pump_until(4000, is_off)) {
@@ -174,7 +173,7 @@ int main(int argc, char **argv) {
             check(FALSE, "display turned OFF via hotkey (setup for wake test)");
         }
     }
-    if (tpi.hProcess) {   /* we started it: close it again */
+    if (tpi.hProcess) {
         PostMessageW(tray, WM_COMMAND, 104 /* IDM_EXIT */, 0);
         BOOL exited = WaitForSingleObject(tpi.hProcess, 3000) == WAIT_OBJECT_0;
         check(exited, "tray instance exits cleanly via Exit");

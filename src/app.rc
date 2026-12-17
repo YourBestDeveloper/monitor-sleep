@@ -12,7 +12,7 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription",  "Monitor Sleep - turn monitors off without hanging"
+      VALUE "FileDescription",  "Monitor Sleep - turn off just the monitors"
       VALUE "FileVersion",      "1.0.0"
       VALUE "InternalName",     "monitor-sleep"
       VALUE "OriginalFilename", "monitor-sleep.exe"

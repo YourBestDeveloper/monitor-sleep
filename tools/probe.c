@@ -1,15 +1,5 @@
-/*
- * probe.c - measures how each "turn the monitor off" technique behaves.
- *
- *   probe.exe <method>
- *     self-hidden   DefWindowProc on a hidden top-level window owned by a worker thread
- *     self-msgonly  DefWindowProc on a message-only (HWND_MESSAGE) window
- *     bcast-send    SendMessage(HWND_BROADCAST, ...)   <- the common approach that hangs
- *
- * Logs (stdout) display-state transitions from GUID_CONSOLE_DISPLAY_STATE and
- * how long the power-off call blocked. Wakes the display itself with a
- * synthetic mouse move after WAKE_AFTER_MS.
- */
+/* probe <self-hidden|self-msgonly|bcast-send>: logs display state and how long
+ * the power-off call blocks, then wakes the display with a mouse move. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <stdio.h>
@@ -94,7 +84,6 @@ int main(int argc, char **argv) {
     CloseHandle(CreateThread(NULL, 0, OffThread, NULL, 0, NULL));
     CloseHandle(CreateThread(NULL, 0, WakeThread, NULL, 0, NULL));
 
-    /* pump for ~10 s, report whether this (UI) thread ever stalled */
     double last = now_ms(), worst = 0;
     MSG msg;
     while (now_ms() < 800 + WAKE_AFTER_MS + 5000) {

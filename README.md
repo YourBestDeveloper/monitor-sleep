@@ -1,98 +1,160 @@
 # Monitor Sleep
 
-컴퓨터는 그대로 두고 **모니터만 끄는** Windows 트레이 도구입니다.
-단축키나 트레이 아이콘으로 모니터를 끄고, 키보드·마우스를 움직이면 다시 켜집니다.
+English | [한국어](README.ko.md)
 
-- 네이티브 C, 단일 실행 파일(약 32 KB), 별도 런타임 불필요
-- 전역 단축키(기본 `Ctrl+Shift+M`), 트레이 메뉴, 명령줄 `--off`
-- 단축키를 뗄 때의 키 입력으로 모니터가 곧바로 다시 켜지지 않도록 처리
-- 꺼진 상태에서 단축키를 누르면 모니터가 켜짐(다시 꺼지지 않음)
-- 단축키를 다른 프로그램이 쓰고 있으면, 비는 즉시 자동으로 가져옴
-- 시작 시 자동 실행(작업 관리자의 시작 앱 설정과 연동), 밝은/어두운 작업 표시줄에 맞춘 아이콘
+A small Windows tray tool that turns off **just the monitors** while the computer keeps running.
+Turn them off with a hotkey, the tray icon or the command line, or have them turn off whenever you lock the computer; move the mouse or press a key to turn them back on.
 
-## 사용법
+- Native C, a single ~35 KB executable, no runtime needed
+- Two global hotkeys (`Hotkey`, default `Win+Shift+Z`, and an optional `Hotkey2`), tray menu and `--off` command line
+- Turns the monitors off whenever the computer is locked (`Win+L` and any other way of locking); on by default
+- Optionally locks the computer before the monitors turn off
+- Waits until the hotkey is released, so the monitors stay off
+- Pressing the hotkey while the monitors are off turns them on, and they stay on
+- If another program is using a hotkey, Monitor Sleep starts using it once it is free
+- Run at startup (follows Task Manager's startup setting)
+- Tray icon that matches a light or dark taskbar
+
+## Usage
 
 ```
-monitor-sleep.exe              트레이 아이콘 + 전역 단축키 실행
-monitor-sleep.exe --off [ms]   모니터를 한 번 끄고 종료 (바로가기·작업 스케줄러용, ms = 추가 지연)
+monitor-sleep.exe                                  run in the tray with the global hotkeys
+monitor-sleep.exe --off [ms] [--lock|--no-lock]    turn the monitors off once and exit
 ```
 
-트레이 아이콘
-- 더블클릭: 모니터 끄기
-- 오른쪽 클릭: 메뉴 (모니터 끄기 / 시작 시 실행 / 설정 편집 / 설정 다시 읽기 / 종료)
+`--off` is meant for shortcuts and Task Scheduler. It uses the settings file unless overridden for that run:
+`ms` replaces `DelayMs` (0-60000), and `--lock` / `--no-lock` replace `LockOnSleep`.
 
-설정 파일 `%APPDATA%\MonitorSleep\monitor-sleep.ini` (처음 실행할 때 생성):
+Add `--config <file>` to either form to use a specific settings file instead of the default one. The file is created with the default settings if it does not exist.
+
+Tray icon:
+
+- Double-click: turn off the monitors
+- Right-click: open the menu
+
+| Menu item | Action |
+|---|---|
+| Turn off monitors | Turn off the monitors |
+| Also lock the computer | When checked, lock the computer before turning the monitors off |
+| Turn off monitors when locked | When checked, turn the monitors off whenever the computer is locked |
+| Run at startup | Start Monitor Sleep when you sign in to Windows |
+| Edit settings... | Open the settings file in Notepad |
+| Reload settings | Apply the settings file again |
+| Exit | Quit Monitor Sleep |
+
+Only one tray instance runs at a time. Starting it again shows "Already running in the notification area."
+
+## Settings
+
+Settings are stored in `%APPDATA%\MonitorSleep\monitor-sleep.ini`, created on first run:
 
 ```ini
+; Monitor Sleep settings. After editing, choose "Reload settings" in the tray menu.
+;
+; Hotkey, Hotkey2  each turns the monitors off. Modifiers Ctrl, Alt, Shift, Win and one key,
+;   joined with '+'. Keys: A-Z, 0-9, F1-F24, Pause, ScrollLock, Insert, Home, End, PageUp,
+;   PageDown, Num0-Num9, Space, ...   Leave empty to disable.
+;   Win+L cannot be a hotkey (Windows reserves it); use OffOnLock for that.
+; DelayMs  wait in milliseconds before the monitors turn off (0-60000).
+; LockOnSleep  1 = lock the computer before turning the monitors off, 0 = do not lock.
+; OffOnLock  1 = turn the monitors off whenever the computer is locked (Win+L, etc.), 0 = do not.
 [Settings]
-Hotkey=Ctrl+Shift+M   ; Ctrl, Alt, Shift, Win + 키(A-Z, 0-9, F1-F24, Pause, Num0-9 ...). 비우면 단축키 사용 안 함
-DelayMs=500           ; 키·버튼을 모두 뗀 뒤 추가로 기다릴 시간(0-60000 ms)
+Hotkey=Win+Shift+Z
+Hotkey2=
+DelayMs=500
+LockOnSleep=0
+OffOnLock=1
 ```
 
-설정을 고친 뒤 트레이 메뉴의 "Reload settings" 를 누르면 바로 적용됩니다.
-단축키가 다른 프로그램에서 이미 사용 중이면 알림이 표시되고, 그 프로그램이 단축키를 놓는 즉시 자동으로 등록됩니다.
-계속 겹친다면 다른 조합으로 바꾸면 됩니다.
+| Key | Default | Meaning |
+|---|---|---|
+| `Hotkey` | `Win+Shift+Z` | Turns the monitors off. Modifiers and one key, joined with `+`. Leave empty to disable. |
+| `Hotkey2` | empty | A second hotkey that does the same. Leave empty to disable. |
+| `DelayMs` | `500` | Wait in milliseconds before the monitors turn off (0-60000). |
+| `LockOnSleep` | `0` | `1` locks the computer before the monitors turn off. Same as "Also lock the computer" in the menu. |
+| `OffOnLock` | `1` | `1` turns the monitors off whenever the computer is locked. Same as "Turn off monitors when locked" in the menu. |
 
-## 동작 방식
+After editing the file, choose "Reload settings" in the tray menu. A key that is missing from the file uses its default.
 
-Windows 에서 모니터를 끄는 표준 방법은 `WM_SYSCOMMAND` / `SC_MONITORPOWER` 요청입니다.
-흔히 쓰이는 방식은 이 메시지를 `SendMessage(HWND_BROADCAST, ...)` 로 모든 창에 보내는 것인데,
-이 호출은 **세션의 모든 최상위 창이 응답할 때까지 반환하지 않습니다.**
-멈췄거나 일시 중단된 창이 하나라도 있으면 호출이 끝나지 않고, UI 스레드에서 호출한 경우 프로그램이 "응답 없음" 상태가 됩니다.
-실제로 개발 PC 에서는 최상위 창 556 개 중 21 개가 메시지에 응답하지 않았고(일시 중단된 UWP 앱, 각종 브라우저 보조 창 등),
-브로드캐스트 방식은 모니터가 다시 켜진 뒤에도 반환되지 않았습니다.
+Hotkeys:
 
-Monitor Sleep 은 다음과 같이 동작합니다.
+- Both hotkeys do the same thing: they turn the monitors off, locking the computer first if `LockOnSleep=1`.
+- If `Hotkey2` is the same as `Hotkey`, it is ignored.
+- If a hotkey is in use by another program, a notification says so. Monitor Sleep checks again every 5 seconds and starts using the hotkey once it is free. Until then, use the tray menu or change the hotkey in the settings file.
+- `Win+L` cannot be a hotkey because Windows uses it to lock the computer. If it is set as `Hotkey` or `Hotkey2`, it is skipped. To turn off the monitors when you press it, turn on "Turn off monitors when locked".
 
-| 항목 | 방식 |
-|---|---|
-| 끄는 요청 | 자기 소유의 message-only 창에 대해 `DefWindowProc(WM_SYSCOMMAND, SC_MONITORPOWER, 2)` 를 직접 호출합니다. 다른 프로세스의 창이 전혀 관여하지 않습니다. |
-| 실행 스레드 | 짧게 사는 작업 스레드에서 실행합니다. 트레이·단축키를 처리하는 UI 스레드는 막히지 않습니다. |
-| 키 입력에 의한 재점등 방지 | 모든 키와 마우스 버튼이 떼어질 때까지(최대 5초) 기다린 뒤, 설정된 지연 후에 모니터를 끕니다. |
-| 단축키로 깨우기 | `GUID_CONSOLE_DISPLAY_STATE` 로 디스플레이 상태를 추적해, 꺼져 있을 때나 켜진 직후 2초 이내의 단축키 입력은 "끄기"로 처리하지 않습니다. |
-| 중복 요청 | 끄기 대기 중에 들어온 요청은 무시하므로 모니터가 두 번 꺼지지 않습니다. |
-| 트레이 아이콘 | 로그온 직후 탐색기가 바빠 아이콘 등록이 실패하면 2초 간격으로 다시 시도합니다. |
-| 측정 결과 | 끄는 호출은 약 0.3초 만에 반환되고, 다시 켠 직후 트레이 창은 1 ms 이내에 응답합니다. |
+Turn off monitors when locked:
 
-> 참고: Modern Standby(S0 저전력 유휴)를 쓰는 노트북 등에서는 Windows 가 디스플레이가 꺼질 때 시스템 전체를 대기 상태로 전환할 수 있습니다.
-> `powercfg /a` 로 지원 절전 상태를 확인할 수 있으며, S3 만 지원하는 데스크톱에서는 모니터만 꺼집니다.
+- With `OffOnLock=1`, the monitors turn off whenever the computer is locked, however it is locked: `Win+L`, Ctrl+Alt+Del > Lock, the Start menu or an automatic lock.
+- Monitor Sleep must be running in the tray for this. `--off` does not use this setting.
 
-## 빌드
+## How it works
 
-MinGW-w64(`gcc`, `windres`)가 PATH 에 있어야 합니다.
+Monitor Sleep creates a message-only window of its own and passes `WM_SYSCOMMAND` / `SC_MONITORPOWER` to `DefWindowProc` for that window.
+In the tray application this runs on a worker thread, separate from the thread that handles the tray icon and hotkeys.
+
+Each turn-off goes through these steps:
+
+1. Wait until every key and mouse button is released (up to 5 s). A key released after the monitors are off would turn them back on. This step is skipped when the turn-off was started by the computer being locked (`OffOnLock`), because key state cannot be read reliably on the lock screen.
+2. Wait `DelayMs`.
+3. If locking is enabled, lock the computer, wait until the lock screen is showing (up to 5 s), then wait 1 s more. The lock screen appearing would otherwise turn the monitors back on. With `OffOnLock`, the computer is already locked, so this step only waits.
+4. Turn off the monitors.
+
+Other details:
+
+- The display state is tracked through `GUID_CONSOLE_DISPLAY_STATE`. A hotkey press while the display is off, or within 2 s of it turning on, does not turn the monitors off.
+- Locking is detected through session notifications (`WTSRegisterSessionNotification`, `WTS_SESSION_LOCK`).
+- A request made while another turn-off is in progress is ignored.
+- If the tray icon cannot be added, for example right after sign-in, adding it is retried every 2 s.
+
+> Note: on PCs with Modern Standby (S0 low power idle), such as many laptops, Windows may put the whole system into standby when the display turns off.
+> Run `powercfg /a` to see which sleep states are available. On desktops that only support S3, only the monitors turn off.
+
+## Build
+
+Requires MinGW-w64 (`gcc` and `windres`) on PATH.
 
 ```powershell
-.\build.ps1        # dist\monitor-sleep.exe 와 진단 도구들을 생성
+.\build.ps1        # builds dist\monitor-sleep.exe and the tools in dist\
 ```
 
-## 테스트
+## Test
 
 ```powershell
-dist\selftest.exe "$PWD\dist\monitor-sleep.exe" 3   # 실제로 모니터를 여러 번 끄고 켭니다
+dist\selftest.exe "$PWD\dist\monitor-sleep.exe" 3   # really turns the monitors off and on
 ```
 
-`selftest` 는 `GUID_CONSOLE_DISPLAY_STATE` 알림으로 디스플레이 상태를 관찰하면서 다음을 확인합니다.
+Exit Monitor Sleep before running `selftest`; it stops with a failure if Monitor Sleep is already running.
+`selftest` starts Monitor Sleep with `--config` and its own settings file, `%TEMP%\monitor-sleep-selftest.ini` (hotkey `Ctrl+Shift+M`, `OffOnLock=0`), so your settings are not read or changed.
+It watches the display state through `GUID_CONSOLE_DISPLAY_STATE` and checks that:
 
-1. `--off` 가 스스로 종료하고 모니터가 꺼지는지
-2. 단축키(SendInput 으로 `Ctrl+Shift+M` 을 300 ms 동안 누름) → 키를 뗀 뒤에 꺼지는지 → 키-업 후에도 꺼진 상태가 유지되는지
-3. 마우스 입력으로 다시 켜지는지, 그 직후 트레이 창이 정상 응답하는지 (지정한 횟수만큼 반복)
-4. 꺼진 상태에서 단축키를 누르면 켜지고, 그대로 켜진 상태로 유지되는지
+1. `--off 0` exits on its own with code 0 and the monitors turn off
+2. With the hotkey held for 300 ms (sent with `SendInput`), the monitors turn off only after the keys are released, and stay off
+3. Mouse input turns them back on, and the tray window then answers a message within 1 s
+4. Pressing the hotkey while they are off turns them on, and they stay on
 
-테스트 중에는 키보드·마우스를 만지지 마세요. 실제 입력이 섞이면 모니터가 예정보다 일찍 켜져 실패로 표시될 수 있습니다.
+Steps 2 and 3 repeat the given number of times (3 by default).
 
-## 진단 도구
+Do not touch the keyboard or mouse during the test. Real input can turn the monitors on early and show up as a failure.
+The lock options are not tested, because that would lock your computer.
 
-- `dist\hungscan.exe` — 메시지에 응답하지 않는 최상위 창 목록 (브로드캐스트 방식이 멈추는 원인 확인)
-- `dist\probe.exe self-msgonly|self-hidden|bcast-send` — 방식별 동작과 호출 블로킹 시간 측정
+Diagnostic tools:
 
-## 프로젝트 구조
+- `dist\probe.exe self-msgonly|self-hidden|bcast-send` logs the display state and how long the turn-off call takes for the chosen way of sending it
+- `dist\hungscan.exe` lists top-level windows that do not answer a message within 1 s
+
+## Project layout
 
 ```
-src/main.c          트레이 앱 본체
-src/app.rc          버전 정보 + 매니페스트 리소스
-src/app.manifest    DPI 인식, asInvoker
-tools/selftest.c    종단 간 자동 테스트
-tools/probe.c       끄는 방식별 측정 도구
-tools/hungscan.c    응답 없는 창 검사 도구
-build.ps1           빌드 스크립트
+src/main.c          tray application
+src/app.rc          version info and manifest resource
+src/app.manifest    DPI awareness, asInvoker
+tools/selftest.c    end-to-end test
+tools/probe.c       turn-off call timing
+tools/hungscan.c    unresponsive window scan
+build.ps1           build script
 ```
+
+## License
+
+[MIT](LICENSE)

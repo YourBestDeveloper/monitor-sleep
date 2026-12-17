@@ -8,7 +8,7 @@ if ($LASTEXITCODE) { throw "windres failed" }
 
 gcc -O2 -Wall -Wextra -municode -mwindows -static -s `
     src\main.c build\app.res -o dist\monitor-sleep.exe `
-    -luser32 -lshell32 -ladvapi32 -lgdi32
+    -luser32 -lshell32 -ladvapi32 -lgdi32 -lwtsapi32
 if ($LASTEXITCODE) { throw "gcc failed" }
 
 gcc -O2 -Wall -Wextra -static -s tools\probe.c    -o dist\probe.exe    -luser32

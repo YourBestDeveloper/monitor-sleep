@@ -1,5 +1,4 @@
-/* hungscan.c - list top-level windows that do not answer a sent message within
- * 1 s. Any one of these makes SendMessage(HWND_BROADCAST, ...) block. */
+/* hungscan: lists top-level windows that do not answer a message within 1 s. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <psapi.h>
