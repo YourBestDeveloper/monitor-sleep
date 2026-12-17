@@ -15,6 +15,20 @@ Turn them off with a hotkey, the tray icon or the command line, or have them tur
 - Run at startup (follows Task Manager's startup setting)
 - Tray icon that matches a light or dark taskbar
 
+## Installation
+
+There is no installer. Monitor Sleep runs from wherever `monitor-sleep.exe` is.
+
+1. Put `monitor-sleep.exe` in a folder where it can stay, for example `%LOCALAPPDATA%\Programs\MonitorSleep\`.
+2. Run it from there.
+3. To start it when you sign in to Windows, choose "Run at startup" in the tray menu.
+
+"Run at startup" registers the full path of the exe that is running. If that file is later deleted or moved, Monitor Sleep does not start at sign-in, and no error is shown. Once it runs from its own folder, the downloaded zip or the copy in Downloads can be deleted.
+
+If you move the exe, run it from the new location and choose "Run at startup" again. The item is checked only when the registered path is the exe that is running.
+
+Settings are stored separately in `%APPDATA%\MonitorSleep\monitor-sleep.ini`, so moving or replacing the exe keeps them.
+
 ## Usage
 
 ```

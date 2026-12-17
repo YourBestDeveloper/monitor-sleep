@@ -15,6 +15,20 @@
 - Windows 시작 시 자동 실행(작업 관리자의 시작 앱 설정을 따름)
 - 밝은 작업 표시줄과 어두운 작업 표시줄에 맞춰 바뀌는 트레이 아이콘
 
+## 설치
+
+설치 프로그램은 없습니다. Monitor Sleep은 `monitor-sleep.exe`가 있는 위치에서 그대로 실행됩니다.
+
+1. `monitor-sleep.exe`를 계속 둘 폴더에 넣습니다. 예: `%LOCALAPPDATA%\Programs\MonitorSleep\`
+2. 그 위치에서 실행합니다.
+3. Windows에 로그인할 때 실행되게 하려면 트레이 메뉴에서 "Run at startup"을 선택합니다.
+
+"Run at startup"은 실행 중인 exe의 전체 경로를 등록합니다. 나중에 그 파일을 지우거나 옮기면 로그인할 때 Monitor Sleep이 실행되지 않으며, 오류도 표시되지 않습니다. 전용 폴더에서 실행하고 있다면 내려받은 zip이나 다운로드 폴더의 사본은 지워도 됩니다.
+
+exe를 옮겼다면 새 위치에서 실행한 뒤 "Run at startup"을 다시 선택하세요. 이 항목은 등록된 경로가 실행 중인 exe와 같을 때만 체크되어 보입니다.
+
+설정은 `%APPDATA%\MonitorSleep\monitor-sleep.ini`에 따로 저장되므로, exe를 옮기거나 교체해도 그대로 유지됩니다.
+
 ## 사용법
 
 ```
