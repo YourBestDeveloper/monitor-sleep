@@ -5,7 +5,7 @@ English | [한국어](README.ko.md)
 A small Windows tray tool that turns off **just the monitors** while the computer keeps running.
 Turn them off with a hotkey, the tray icon or the command line, or have them turn off whenever you lock the computer; move the mouse or press a key to turn them back on.
 
-- Native C, a single ~38 KB executable, no runtime needed
+- Native C, a single ~69 KB executable, no runtime needed
 - Two global hotkeys (`Hotkey`, default `Win+Shift+Z`, and an optional `Hotkey2`), tray menu and `--off` command line
 - Turns the monitors off whenever the computer is locked (`Win+L` and any other way of locking); on by default
 - Optionally locks the computer before the monitors turn off
@@ -132,6 +132,8 @@ Requires MinGW-w64 (`gcc` and `windres`) on PATH.
 .\build.ps1        # builds dist\monitor-sleep.exe and the tools in dist\
 ```
 
+The build does not need Python. To change the application icon, regenerate `src/app.ico` with `python tools/make_icon.py` (requires Pillow), then build.
+
 ## Test
 
 ```powershell
@@ -161,11 +163,13 @@ Diagnostic tools:
 
 ```
 src/main.c          tray application
-src/app.rc          version info and manifest resource
+src/app.rc          version info, icon and manifest resources
+src/app.ico         application icon
 src/app.manifest    DPI awareness, asInvoker
 tools/selftest.c    end-to-end test
 tools/probe.c       turn-off call timing
 tools/hungscan.c    unresponsive window scan
+tools/make_icon.py  generates src/app.ico
 build.ps1           build script
 ```
 

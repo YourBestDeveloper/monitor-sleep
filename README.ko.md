@@ -5,7 +5,7 @@
 컴퓨터는 켜 둔 채 **모니터만 끄는** 작은 Windows 트레이 도구입니다.
 단축키, 트레이 아이콘, 명령줄로 모니터를 끄거나, 컴퓨터를 잠글 때마다 꺼지게 할 수 있습니다. 마우스를 움직이거나 키를 누르면 다시 켜집니다.
 
-- 네이티브 C로 만든 단일 실행 파일(약 38 KB), 별도 런타임 불필요
+- 네이티브 C로 만든 단일 실행 파일(약 69 KB), 별도 런타임 불필요
 - 전역 단축키 두 개(`Hotkey`, 기본 `Win+Shift+Z`, 그리고 선택 사항인 `Hotkey2`), 트레이 메뉴, 명령줄 `--off`
 - 컴퓨터가 잠길 때마다 모니터 끄기(`Win+L`을 비롯한 모든 잠금 방법), 기본으로 켜져 있음
 - 모니터를 끄기 전에 컴퓨터를 잠그는 옵션
@@ -132,6 +132,8 @@ MinGW-w64(`gcc`, `windres`)가 PATH에 있어야 합니다.
 .\build.ps1        # dist\monitor-sleep.exe 와 도구들을 dist\ 에 빌드
 ```
 
+빌드에는 Python이 필요하지 않습니다. 앱 아이콘을 바꾸려면 `python tools/make_icon.py`(Pillow 필요)로 `src/app.ico`를 다시 만든 뒤 빌드하세요.
+
 ## 테스트
 
 ```powershell
@@ -161,11 +163,13 @@ dist\selftest.exe "$PWD\dist\monitor-sleep.exe" 3   # 실제로 모니터를 끄
 
 ```
 src/main.c          트레이 앱
-src/app.rc          버전 정보와 매니페스트 리소스
+src/app.rc          버전 정보, 아이콘, 매니페스트 리소스
+src/app.ico         앱 아이콘
 src/app.manifest    DPI 인식, asInvoker
 tools/selftest.c    종단 간 테스트
 tools/probe.c       끄기 호출 시간 측정
 tools/hungscan.c    응답 없는 창 검사
+tools/make_icon.py  src/app.ico 생성
 build.ps1           빌드 스크립트
 ```
 
